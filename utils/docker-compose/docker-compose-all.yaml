@@ -1,0 +1,61 @@
+services:
+  github-stats-db:
+    image: postgres:17-alpine
+    container_name: github-stats-db
+    environment:
+      POSTGRES_USER: "localdev"
+      POSTGRES_PASSWORD_FILE: "/run/secrets/db-password"
+      POSTGRES_DB: "github_stats"
+    ports:
+      - 9099:5432
+    volumes:
+      - ./docker-secrets:/run/secrets
+      - github-stats-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U localdev -d github_stats"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Migration service - runs database migrations and exits
+  github-stats-migrate:
+    image: github-stats-server:latest
+    container_name: github-stats-migrate
+    environment:
+      - DB_HOST=github-stats-db
+      - DB_PORT=5432
+      - DB_USER=localdev
+      - DB_PASSWORD=db-test-pass
+      - DB_NAME=github_stats
+    depends_on:
+      github-stats-db:
+        condition: service_healthy
+    # Override the default CMD to run migrations
+    command: ["pnpm", "db:migrate"]
+    # This service will exit after running migrations
+    restart: "no"
+
+  github-stats-server:
+    image: github-stats-server:latest
+    container_name: github-stats-server
+    env_file:
+      - ../../.env
+    environment:
+        - DB_HOST=github-stats-db
+        - DB_PORT=5432
+        - DB_USER=localdev
+        - DB_PASSWORD=db-test-pass
+        - DB_NAME=github_stats
+    ports:
+      - 3000:3000
+    depends_on:
+      # Wait for migrations to complete before starting the server
+      github-stats-migrate:
+        condition: service_completed_successfully
+      github-stats-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  github-stats-db-data:
+    external: true

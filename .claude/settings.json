@@ -1,0 +1,251 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat:*)",
+      "Bash(curl:*)",
+      "Bash(find:*)",
+      "Bash(gh api:*)",
+      "Bash(gh pr:*)",
+      "Bash(git grep:*)",
+      "Bash(git help:*)",
+      "Bash(git show:*)",
+      "Bash(git subtree:*)",
+      "Bash(GITHUB_TOKEN= gh pr:*)",
+      "Bash(grep:*)",
+      "Bash(jar tf:*)",
+      "Bash(ls:*)",
+      "Bash(pnpm add:*)",
+      "Bash(pnpm build:*)",
+      "Bash(pnpm check:*)",
+      "Bash(pnpm db:*)",
+      "Bash(pnpm remove:*)",
+      "Bash(pnpm run:*)",
+      "Bash(pnpm test:*)",
+      "Bash(rg:*)",
+      "mcp__atlassian__atlassianUserInfo",
+      "mcp__atlassian__getAccessibleAtlassianResources",
+      "mcp__atlassian__getConfluencePage",
+      "mcp__atlassian__getJiraIssue",
+      "mcp__atlassian__searchConfluenceUsingCql",
+      "mcp__atlassian__searchJiraIssuesUsingJql",
+      "mcp__context7__resolve-library-id",
+      "mcp__playwright__browser_console_messages",
+      "mcp__playwright__browser_install",
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_network_requests",
+      "mcp__playwright__browser_take_screenshot",
+      "mcp__postgres__query",
+      "WebFetch(domain:docs.anthropic.com)",
+      "WebFetch(domain:docs.quarkiverse.io)",
+      "WebFetch(domain:docs.spring.io)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:mapstruct.org)",
+      "WebFetch(domain:mvnrepository.com)",
+      "WebFetch(domain:quarkus.io)",
+      "WebSearch"
+    ],
+    "additionalDirectories": [
+      "../dev-hub",
+      "../commons"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "atlassian",
+    "context7",
+    "postgres"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(cd \"$(git rev-parse --git-common-dir)/..\" && pwd)/.claude/hooks/pre_tool_use.py\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(cd \"$(git rev-parse --git-common-dir)/..\" && pwd)/.claude/hooks/post_tool_use.py\""
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(cd \"$(git rev-parse --git-common-dir)/..\" && pwd)/.claude/hooks/user_prompt_submit.py\""
+          }
+        ]
+      }
+    ]
+  },
+  "worca": {
+    "stages": {
+      "plan": {
+        "agent": "planner",
+        "enabled": true
+      },
+      "coordinate": {
+        "agent": "coordinator",
+        "enabled": true
+      },
+      "implement": {
+        "agent": "implementer",
+        "enabled": true
+      },
+      "test": {
+        "agent": "tester",
+        "enabled": true
+      },
+      "review": {
+        "agent": "guardian",
+        "enabled": true
+      },
+      "pr": {
+        "agent": "guardian",
+        "enabled": true
+      },
+      "learn": {
+        "agent": "learner",
+        "enabled": false
+      },
+      "preflight": {
+        "enabled": true,
+        "script": ".claude/scripts/preflight_checks.py",
+        "require": []
+      },
+      "plan_review": {
+        "agent": "plan_reviewer",
+        "enabled": false
+      }
+    },
+    "agents": {
+      "planner": {
+        "model": "opus",
+        "max_turns": 100
+      },
+      "coordinator": {
+        "model": "opus",
+        "max_turns": 300
+      },
+      "implementer": {
+        "model": "sonnet",
+        "max_turns": 300
+      },
+      "tester": {
+        "model": "sonnet",
+        "max_turns": 100
+      },
+      "guardian": {
+        "model": "opus",
+        "max_turns": 50
+      },
+      "learner": {
+        "model": "sonnet",
+        "max_turns": 50
+      },
+      "plan_reviewer": {
+        "model": "opus",
+        "max_turns": 50
+      }
+    },
+    "models": {
+      "opus": "claude-opus-4-6",
+      "sonnet": "claude-sonnet-4-6",
+      "haiku": "claude-haiku-4-5-20251001"
+    },
+    "loops": {
+      "implement_test": 5,
+      "pr_changes": 5,
+      "restart_planning": 2,
+      "plan_review": 2
+    },
+    "milestones": {
+      "plan_approval": true,
+      "pr_approval": true,
+      "deploy_approval": true
+    },
+    "plan_path_template": "docs/plans/{timestamp}-{title_slug}.md",
+    "agent_overrides_dir": ".claude/agents/overrides",
+    "pricing": {
+      "models": {
+        "opus": {
+          "input_per_mtok": 15,
+          "output_per_mtok": 75,
+          "cache_write_per_mtok": 18.75,
+          "cache_read_per_mtok": 1.5
+        },
+        "sonnet": {
+          "input_per_mtok": 3,
+          "output_per_mtok": 15,
+          "cache_write_per_mtok": 3.75,
+          "cache_read_per_mtok": 0.3
+        }
+      },
+      "currency": "USD",
+      "last_updated": "2025-05-01"
+    },
+    "circuit_breaker": {
+      "enabled": true,
+      "max_consecutive_failures": 3,
+      "transient_retry_count": 3,
+      "transient_retry_backoff_seconds": [
+        10,
+        30,
+        90
+      ],
+      "classifier_model": "haiku"
+    },
+    "events": {
+      "enabled": true,
+      "agent_telemetry": true,
+      "hook_events": true,
+      "rate_limit_ms": 1000
+    },
+    "webhooks": [],
+    "hooks": {},
+    "budget": {
+      "warning_pct": 80,
+      "max_cost_usd": null
+    },
+    "governance": {
+      "guards": {
+        "block_rm_rf": true,
+        "block_env_write": true,
+        "block_force_push": true,
+        "restrict_git_commit": true
+      },
+      "test_gate_strikes": 2,
+      "dispatch": {
+        "planner": [],
+        "coordinator": [
+          "implementer"
+        ],
+        "implementer": [],
+        "tester": [],
+        "guardian": []
+      }
+    },
+    "defaults": {
+      "msize": 1,
+      "mloops": 1
+    },
+    "parallel": {
+      "max_concurrent_pipelines": 3,
+      "default_base_branch": "main",
+      "cleanup_policy": "on-success",
+      "worktree_base_dir": ".worktrees"
+    },
+    "source_repo": "/home/idachev/develop/github/SinishaDjukic/worca-cc"
+  }
+}
