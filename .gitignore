@@ -51,3 +51,5 @@ version.txt
 
 src/public/css/theme.css
 src/public/css/theme.css.map
+
+__pycache__
